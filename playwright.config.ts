@@ -1,13 +1,11 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  reporter: [
-['list'],
-['html', { open: 'never' }],
-['./src/reporters/elastic-reporter.ts'] // کاستوم ریپورتر الاستیک
-  ],
+  testDir: './tests',
+  timeout: 60000,
   use: {
-trace: 'on-first-retry',
-screenshot: 'only-on-failure',
+    headless: false,
+    channel: 'chrome', // یا 'msedge' اگر اج استفاده می‌کنی
+    screenshot: 'only-on-failure',
   },
 });

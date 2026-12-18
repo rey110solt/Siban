@@ -3,46 +3,34 @@ import { Page, Locator } from '@playwright/test';
 export class LoginPage {
   readonly page: Page;
   readonly phoneInput: Locator;
-  readonly submitPhoneButton: Locator;
+  readonly submitPhoneBtn: Locator;
   readonly otpInput: Locator;
-  readonly submitOtpButton: Locator;
-  readonly userDashboardIndicator: Locator;
+  readonly submitOtpBtn: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    // انتخابگرهای فرضی بر اساس ساختار معمول اینپوت‌های موبایل و OTP
-    this.phoneInput = page.locator('input[type="tel"], input[name="mobile"], input#phone');
-    this.submitPhoneButton = page.locator('button:has-text("ادامه"), button:has-text("ورود"), button[type="submit"]');
-    this.otpInput = page.locator('input[name="otp"], input.otp-input, input[aria-label*="رمز"]');
-    this.submitOtpButton = page.locator('button:has-text("تایید"), button:has-text("ورود به سامانه")');
-    this.userDashboardIndicator = page.locator('.dashboard-container, text="خروج", text="داشبورد"');
+    this.phoneInput = page.locator('input[type="tel"], input[placeholder*="شماره"], input').first();
+    this.submitPhoneBtn = page.locator('button:has-text("ادامه"), button[type="submit"]').first();
+    this.otpInput = page.locator('input[autocomplete="one-time-code"], input[type="text"]').first();
+    this.submitOtpBtn = page.locator('button:has-text("ورود"), button:has-text("تایید"), button[type="submit"]').first();
   }
 
-  async navigate() {
-    await this.page.goto('https://testinvest.sibpay.ir/auth');
+  async goto() {
+    await this.page.goto('https://testinvest.sibpay.ir');
   }
 
-  async enterPhoneNumber(phone: string) {
-    await this.phoneInput.waitFor({ state: 'visible' });
+  async waitForLoginForm(): Promise<void> {
+    await this.phoneInput.waitFor({ state: 'visible', timeout: 15000 });
+  }
+
+  async submitPhone(phone: string): Promise<void> {
     await this.phoneInput.fill(phone);
-    await this.submitPhoneButton.click();
+    await this.submitPhoneBtn.click();
   }
 
-  async enterOtpAndVerify(otp: string) {
-    await this.otpInput.waitFor({ state: 'visible' });
+  async submitOtp(otp: string): Promise<void> {
+    await this.otpInput.waitFor({ state: 'visible', timeout: 15000 });
     await this.otpInput.fill(otp);
-    // اگر دکمه تایید جداگانه باشد کلیک می‌کنیم، در غیر این صورت ممکن است اتوماتیک سابمیت شود
-    if (await this.submitOtpButton.isVisible()) {
-      await this.submitOtpButton.click();
-    }
-  }
-
-  async isLoginSuccessful(): Promise<boolean> {
-    try {
-      await this.userDashboardIndicator.waitFor({ state: 'visible', timeout: 10000 });
-      return true;
-    } catch {
-      return false;
-    }
+    await this.submitOtpBtn.click();
   }
 }

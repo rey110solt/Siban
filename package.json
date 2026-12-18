@@ -1,5 +1,27 @@
 {
   "devDependencies": {
-    "@playwright/test": "^1.66.0"
-  }
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  },
+  "name": "siban",
+  "version": "1.0.0",
+  "description": "This project is an end-to-end (E2E) test automation framework built on **Playwright** and **TypeScript**. It is integrated directly with **Elasticsearch (ELK Stack)** to enable real-time monitoring and analysis of test results.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rey110solt/Siban.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/rey110solt/Siban/issues"
+  },
+  "homepage": "https://github.com/rey110solt/Siban#readme"
+
+
+
 }
