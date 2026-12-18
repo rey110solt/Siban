@@ -27,14 +27,14 @@ Call log:
 
 ```yaml
 - banner:
-  - text: ۰۱:۴۷
+  - text: ۰۱:۴۵
   - img
   - img "سیبان"
 - main:
   - heading "کد تایید را وارد کنید" [level=1]
   - paragraph: کد ۶ رقمی پیامک شده را وارد کنید
   - text: کد تایید
-  - textbox "کد تایید": "301432"
+  - textbox "کد تایید": "268676"
   - text: پیامک شده به شماره ۰۹۱۸۸۰۷۵۷۹۱
 - contentinfo:
   - button "ویرایش شماره موبایل" [disabled]
@@ -50,7 +50,7 @@ Call log:
 # Test source
 
 ```ts
-  1  | import { test, expect } from '@playwright/test';
+  1  | import { test, expect } from './fixtures/elasticTest';
   2  | import { LoginPage } from '../src/pages/LoginPage';
   3  | import { OnboardingPage } from '../src/pages/OnboardingPage';
   4  | import { askUserModal, askUserChoiceModal } from '../src/units/prompt';
@@ -61,43 +61,52 @@ Call log:
   9  |   const loginPage = new LoginPage(page);
   10 |   const onboardingPage = new OnboardingPage(page);
   11 | 
-  12 |   // 1. ورود به آدرس سایت
+  12 |   // 1. Open the website
   13 |   await loginPage.goto();
   14 | 
-  15 |   // 2. مدیریت تعاملی Onboarding در صورت وجود
+  15 |   // 2. Handle onboarding if it is present
   16 |   const hasOnboarding = await onboardingPage.isPresent();
-  17 |   if (hasOnboarding) {
-  18 |     const choice = await askUserChoiceModal(
-  19 |       page,
-  20 |       'Select Onboarding Action',
-  21 |       [
-  22 |         { label: 'Skip (رد کردن)', value: 'skip' },
-  23 |         { label: 'Next Slides (ورق زدن با بعدی)', value: 'next' }
-  24 |       ]
-  25 |     );
-  26 | 
-  27 |     if (choice === 'skip') {
-  28 |       await onboardingPage.skip();
-  29 |     } else {
-  30 |       await onboardingPage.navigateToEnd();
-  31 |     }
-  32 |   }
-  33 | 
-  34 |   // 3. اطمینان از قرار گرفتن روی فرم لاگین
-  35 |   await loginPage.waitForLoginForm();
-  36 | 
-  37 |   // 4. دریافت شماره موبایل از تستر و ارسال فرم
-  38 |   const mobile = await askUserModal(page, 'Enter Mobile Number', '09xxxxxxxxx');
-  39 |   await loginPage.submitPhone(mobile);
-  40 | 
-  41 |   // 5. دریافت کد OTP از تستر و ارسال فرم
-  42 |   const otp = await askUserModal(page, 'Enter Received OTP Code', '12345');
-  43 |   await loginPage.submitOtp(otp);
-  44 | 
-  45 |   // 6. تایید موفقیت‌آمیز بودن ورود
-  46 |   await page.waitForLoadState('networkidle');
-> 47 |   await expect(page).not.toHaveURL(/.*\/auth/);
+  17 | 
+  18 |   if (hasOnboarding) {
+  19 |     const choice = await askUserChoiceModal(
+  20 |       page,
+  21 |       'Select Onboarding Action',
+  22 |       [
+  23 |         { label: 'Skip (رد کردن)', value: 'skip' },
+  24 |         { label: 'Next Slides (ورق زدن با بعدی)', value: 'next' },
+  25 |       ],
+  26 |     );
+  27 | 
+  28 |     if (choice === 'skip') {
+  29 |       await onboardingPage.skip();
+  30 |     } else if (choice === 'next') {
+  31 |       await onboardingPage.navigateToEnd();
+  32 |     }
+  33 |   }
+  34 | 
+  35 |   // 3. Wait for the login form
+  36 |   await loginPage.waitForLoginForm();
+  37 | 
+  38 |   // 4. Get the mobile number from the tester and submit it
+  39 |   const mobile = await askUserModal(
+  40 |     page,
+  41 |     'Enter Mobile Number',
+  42 |     '09xxxxxxxxx',
+  43 |   );
+  44 |   await loginPage.submitPhone(mobile);
+  45 | 
+  46 |   // 5. Get the OTP from the tester and submit it
+  47 |   const otp = await askUserModal(
+  48 |     page,
+  49 |     'Enter Received OTP Code',
+  50 |     '12345',
+  51 |   );
+  52 |   await loginPage.submitOtp(otp);
+  53 | 
+  54 |   // 6. Verify that login succeeded
+  55 |   await page.waitForLoadState('networkidle');
+> 56 |   await expect(page).not.toHaveURL(/.*\/auth/);
      |                          ^ Error: expect(page).not.toHaveURL(expected) failed
-  48 | });
-  49 | 
+  57 | });
+  58 | 
 ```
