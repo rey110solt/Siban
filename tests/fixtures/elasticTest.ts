@@ -2,6 +2,7 @@ import {
   test as base,
   expect,
   type Response,
+  type Request,
 } from '@playwright/test';
 
 type ApiLog = {
@@ -13,6 +14,7 @@ type ApiLog = {
   ok: boolean;
   resourceType: string;
   contentType: string | null;
+  requestPayload?: unknown;
   body?: unknown;
   bodyError?: string;
 };
@@ -57,6 +59,19 @@ function redact(value: unknown): unknown {
   }
 
   return value;
+}
+
+function parseRequestPayload(request: Request): unknown {
+  const postData = request.postData();
+  if (!postData) {
+    return null;
+  }
+
+  try {
+    return redact(JSON.parse(postData));
+  } catch {
+    return redact(postData);
+  }
 }
 
 async function readResponseBody(response: Response): Promise<{
@@ -128,7 +143,7 @@ export const test = base.extend<TestLogFixture>({
         const resourceType = request.resourceType();
         const url = response.url();
 
-        // نادیده گرفتن درخواست‌های غیر API مثل سند HTML اصلی، تصویر، فونت و استایل
+        // فیلتر فقط برای درخواست‌های وب‌سرویسی (fetch و xhr)
         if (resourceType !== 'fetch' && resourceType !== 'xhr') {
           return;
         }
@@ -137,7 +152,9 @@ export const test = base.extend<TestLogFixture>({
           return;
         }
 
-        // نگه داشتن Promise برای اطمینان از خوانده شدن کامل بدنه قبل از ارسال به الستیک
+        // استخراج و ماسک کردن Payload ارسالی
+        const requestPayload = parseRequestPayload(request);
+
         const task = (async () => {
           const bodyResult = await readResponseBody(response);
 
@@ -150,17 +167,18 @@ export const test = base.extend<TestLogFixture>({
             ok: response.ok(),
             resourceType,
             contentType: response.headers()['content-type'] ?? null,
-            ...bodyResult,
+            requestPayload, // <--- فیلد جدید: پی‌لود ریکوئست
+            ...bodyResult,  // <--- بادی ریسپانس
           });
         })();
 
         pendingBodies.push(task);
       });
 
-      // اجرای خود تست
+      // اجرای تست
       await use(apiLogs);
 
-      // صبر کردن تا تمام پاسخ‌های API شبکه خوانده شوند
+      // انتظار تا کامل خوانده شدن بادی‌ها
       await Promise.allSettled(pendingBodies);
 
       const summary = {

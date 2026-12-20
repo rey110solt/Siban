@@ -3,16 +3,18 @@ import { LoginPage } from '../src/pages/LoginPage';
 import { OnboardingPage } from '../src/pages/OnboardingPage';
 import { askUserModal, askUserChoiceModal } from '../src/units/prompt';
 
-test.setTimeout(120000);
+test.setTimeout(120_000);
 
-test('TC-AUTH-001: Successful login with mobile number and OTP', async ({ page }) => {
+test('TC-AUTH-001: Successful login with mobile number and OTP', async ({
+  page,
+}) => {
   const loginPage = new LoginPage(page);
   const onboardingPage = new OnboardingPage(page);
 
-  // 1. Open the website
+  // 1. ورود به سایت
   await loginPage.goto();
 
-  // 2. Handle onboarding if it is present
+  // 2. مدیریت Onboarding در صورت وجود
   const hasOnboarding = await onboardingPage.isPresent();
 
   if (hasOnboarding) {
@@ -32,10 +34,10 @@ test('TC-AUTH-001: Successful login with mobile number and OTP', async ({ page }
     }
   }
 
-  // 3. Wait for the login form
+  // 3. انتظار برای لود فرم لاگین
   await loginPage.waitForLoginForm();
 
-  // 4. Get the mobile number from the tester and submit it
+  // 4. دریافت شماره موبایل و ارسال آن
   const mobile = await askUserModal(
     page,
     'Enter Mobile Number',
@@ -43,15 +45,47 @@ test('TC-AUTH-001: Successful login with mobile number and OTP', async ({ page }
   );
   await loginPage.submitPhone(mobile);
 
-  // 5. Get the OTP from the tester and submit it
+  // 5. دریافت کد OTP از کاربر
   const otp = await askUserModal(
     page,
     'Enter Received OTP Code',
     '12345',
   );
-  await loginPage.submitOtp(otp);
 
-  // 6. Verify that login succeeded
-  await page.waitForLoadState('networkidle');
-  await expect(page).not.toHaveURL(/.*\/auth/);
+  // 6. تعیین معیار موفقیت: دریافت توکن از ریسپانس API (به جای بررسی URL)
+  const tokenResponsePromise = page.waitForResponse(
+    async (response) => {
+      // فقط به درخواست‌های POST/PUT مربوط به تأیید لاگین با کد 200 گوش می‌دهیم
+      if (!response.ok()) return false;
+
+      const contentType = response.headers()['content-type'] ?? '';
+      if (!contentType.includes('json')) return false;
+
+      try {
+        const json = await response.json();
+        // چک می‌کنیم آیا ساختار پاسخ حاوی توکن و isSuccess است یا خیر
+        return (
+          json?.isSuccess === true &&
+          Boolean(json?.value?.token)
+        );
+      } catch {
+        return false;
+      }
+    },
+    { timeout: 30_000 },
+  );
+
+  // ارسال OTP و همزمان منتظر ماندن برای دریافت ریسپانس توکن
+  await loginPage.submitOtp(otp);
+  const tokenResponse = await tokenResponsePromise;
+
+  // بررسی دقیق آبجکت دریافتی
+  const responseBody = await tokenResponse.json();
+
+  expect(responseBody.isSuccess).toBe(true);
+  expect(responseBody.code).toBe(0);
+  expect(responseBody.value?.token).toBeTruthy();
+  expect(responseBody.value?.refreshToken).toBeTruthy();
+
+  console.log('✅ login was successful and token was received.');
 });
